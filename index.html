@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Calculator & Stopwatch</title>
+  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Syne:wght@400;700;800&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0d0d0f;
+      --panel: #141417;
+      --border: #2a2a30;
+      --accent: #00e5b0;
+      --accent2: #ff5f87;
+      --text: #e8e8f0;
+      --muted: #555568;
+      --btn-bg: #1c1c22;
+      --btn-hover: #242430;
+      --btn-active: #2e2e3c;
+      --mono: 'Share Tech Mono', monospace;
+      --sans: 'Syne', sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 40px 16px 60px;
+    }
+
+    h1.title {
+      font-size: clamp(1.4rem, 4vw, 2rem);
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--text);
+      margin-bottom: 36px;
+      text-align: center;
+    }
+    h1.title span { color: var(--accent); }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 28px;
+    }
+    .tab-btn {
+      background: var(--btn-bg);
+      border: 1.5px solid var(--border);
+      color: var(--muted);
+      font-family: var(--sans);
+      font-size: 0.85rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      padding: 10px 28px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.18s;
+    }
+    .tab-btn.active {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: rgba(0,229,176,0.07);
+    }
+    .tab-btn:hover:not(.active) {
+      border-color: var(--muted);
+      color: var(--text);
+    }
+
+    .panel {
+      display: none;
+      width: 100%;
+      max-width: 360px;
+    }
+    .panel.active { display: block; }
+
+    /* ── CALCULATOR ── */
+    .calc-wrap {
+      background: var(--panel);
+      border: 1.5px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+    }
+
+    .calc-display {
+      background: #0a0a0c;
+      padding: 20px 20px 16px;
+      text-align: right;
+      border-bottom: 1.5px solid var(--border);
+    }
+    .calc-expr {
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      color: var(--muted);
+      min-height: 18px;
+      margin-bottom: 6px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .calc-value {
+      font-family: var(--mono);
+      font-size: 2.4rem;
+      color: var(--text);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .calc-value.small { font-size: 1.6rem; }
+
+    .calc-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1px;
+      background: var(--border);
+    }
+    .calc-grid .btn {
+      background: var(--btn-bg);
+      border: none;
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 1.1rem;
+      padding: 20px 0;
+      cursor: pointer;
+      transition: background 0.12s;
+      user-select: none;
+    }
+    .calc-grid .btn:hover { background: var(--btn-hover); }
+    .calc-grid .btn:active { background: var(--btn-active); }
+    .calc-grid .btn.op { color: var(--accent); font-weight: 700; }
+    .calc-grid .btn.fn { color: var(--accent2); font-size: 0.9rem; }
+    .calc-grid .btn.eq {
+      background: var(--accent);
+      color: #0a0a0c;
+      font-weight: 700;
+      font-size: 1.3rem;
+    }
+    .calc-grid .btn.eq:hover { background: #00cfA0; }
+    .calc-grid .btn.zero { grid-column: span 2; }
+
+    /* ── STOPWATCH ── */
+    .sw-wrap {
+      background: var(--panel);
+      border: 1.5px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      text-align: center;
+    }
+
+    .sw-display {
+      background: #0a0a0c;
+      padding: 36px 20px 30px;
+      border-bottom: 1.5px solid var(--border);
+    }
+    .sw-time {
+      font-family: var(--mono);
+      font-size: clamp(2.4rem, 12vw, 3.5rem);
+      color: var(--text);
+      letter-spacing: 0.04em;
+    }
+    .sw-ms {
+      font-family: var(--mono);
+      font-size: 1.2rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+    .sw-status {
+      font-size: 0.72rem;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      margin-top: 10px;
+      color: var(--muted);
+    }
+    .sw-status.running { color: var(--accent); }
+    .sw-status.stopped { color: var(--accent2); }
+
+    .sw-controls {
+      display: flex;
+      gap: 12px;
+      padding: 20px;
+      justify-content: center;
+    }
+    .sw-btn {
+      flex: 1;
+      max-width: 110px;
+      border: 1.5px solid var(--border);
+      background: var(--btn-bg);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 0.82rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      padding: 12px 0;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .sw-btn:hover { background: var(--btn-hover); border-color: #3a3a50; }
+    .sw-btn.start { border-color: var(--accent); color: var(--accent); }
+    .sw-btn.start:hover { background: rgba(0,229,176,0.1); }
+    .sw-btn.stop { border-color: var(--accent2); color: var(--accent2); }
+    .sw-btn.stop:hover { background: rgba(255,95,135,0.1); }
+    .sw-btn:disabled { opacity: 0.3; cursor: default; }
+
+    .sw-laps {
+      border-top: 1.5px solid var(--border);
+      max-height: 200px;
+      overflow-y: auto;
+    }
+    .sw-laps::-webkit-scrollbar { width: 4px; }
+    .sw-laps::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+    .lap-header {
+      display: flex;
+      justify-content: space-between;
+      padding: 10px 20px;
+      font-size: 0.7rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--muted);
+      border-bottom: 1px solid var(--border);
+    }
+    .lap-item {
+      display: flex;
+      justify-content: space-between;
+      padding: 9px 20px;
+      font-family: var(--mono);
+      font-size: 0.85rem;
+      border-bottom: 1px solid rgba(42,42,48,0.5);
+      animation: fadeIn 0.2s ease;
+    }
+    .lap-item:last-child { border-bottom: none; }
+    .lap-num { color: var(--muted); }
+    .lap-time { color: var(--text); }
+    .lap-item.best .lap-time { color: var(--accent); }
+    .lap-item.worst .lap-time { color: var(--accent2); }
+
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+
+    .empty-laps {
+      padding: 20px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      letter-spacing: 0.08em;
+    }
+
+    footer {
+      margin-top: 40px;
+      font-size: 0.72rem;
+      color: var(--muted);
+      letter-spacing: 0.08em;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+
+<h1 class="title">Calc <span>&</span> Stopwatch</h1>
+
+<div class="tabs">
+  <button class="tab-btn active" onclick="switchTab('calc')">Calculator</button>
+  <button class="tab-btn" onclick="switchTab('sw')">Stopwatch</button>
+</div>
+
+<!-- CALCULATOR PANEL -->
+<div class="panel active" id="panel-calc">
+  <div class="calc-wrap">
+    <div class="calc-display">
+      <div class="calc-expr" id="calc-expr"></div>
+      <div class="calc-value" id="calc-val">0</div>
+    </div>
+    <div class="calc-grid">
+      <button class="btn fn" onclick="calcAC()">AC</button>
+      <button class="btn fn" onclick="calcSign()">+/−</button>
+      <button class="btn fn" onclick="calcPercent()">%</button>
+      <button class="btn op" onclick="calcOp('/')">÷</button>
+
+      <button class="btn" onclick="calcNum('7')">7</button>
+      <button class="btn" onclick="calcNum('8')">8</button>
+      <button class="btn" onclick="calcNum('9')">9</button>
+      <button class="btn op" onclick="calcOp('*')">×</button>
+
+      <button class="btn" onclick="calcNum('4')">4</button>
+      <button class="btn" onclick="calcNum('5')">5</button>
+      <button class="btn" onclick="calcNum('6')">6</button>
+      <button class="btn op" onclick="calcOp('-')">−</button>
+
+      <button class="btn" onclick="calcNum('1')">1</button>
+      <button class="btn" onclick="calcNum('2')">2</button>
+      <button class="btn" onclick="calcNum('3')">3</button>
+      <button class="btn op" onclick="calcOp('+')">+</button>
+
+      <button class="btn zero" onclick="calcNum('0')">0</button>
+      <button class="btn" onclick="calcDot()">.</button>
+      <button class="btn eq" onclick="calcEquals()">=</button>
+    </div>
+  </div>
+</div>
+
+<!-- STOPWATCH PANEL -->
+<div class="panel" id="panel-sw">
+  <div class="sw-wrap">
+    <div class="sw-display">
+      <div class="sw-time" id="sw-time">00:00:00</div>
+      <div class="sw-ms" id="sw-ms">.000</div>
+      <div class="sw-status" id="sw-status">Ready</div>
+    </div>
+    <div class="sw-controls">
+      <button class="sw-btn start" id="btn-start" onclick="swStart()">Start</button>
+      <button class="sw-btn stop"  id="btn-stop"  onclick="swStop()" disabled>Stop</button>
+      <button class="sw-btn"       id="btn-lap"   onclick="swLap()"  disabled>Lap</button>
+      <button class="sw-btn"       id="btn-reset" onclick="swReset()" disabled>Reset</button>
+    </div>
+    <div class="sw-laps">
+      <div class="lap-header" id="lap-header" style="display:none">
+        <span>Lap</span><span>Split</span>
+      </div>
+      <div id="lap-list"><div class="empty-laps">No laps recorded.</div></div>
+    </div>
+  </div>
+</div>
+
+<footer>HTML · CSS · JavaScript &nbsp;|&nbsp; Internet Programming Lab</footer>
+
+<script>
+/* ─── TAB SWITCHING ─── */
+function switchTab(id) {
+  document.querySelectorAll('.tab-btn').forEach((b, i) =>
+    b.classList.toggle('active', ['calc','sw'][i] === id));
+  document.querySelectorAll('.panel').forEach(p =>
+    p.classList.toggle('active', p.id === 'panel-' + id));
+}
+
+/* ─── CALCULATOR ─── */
+let cVal = '0', cOp = null, cPrev = null, cNewNum = true, cExpr = '';
+
+function updateCalcDisplay() {
+  const el = document.getElementById('calc-val');
+  el.textContent = cVal;
+  el.className = 'calc-value' + (cVal.length > 9 ? ' small' : '');
+  document.getElementById('calc-expr').textContent = cExpr;
+}
+
+function calcNum(n) {
+  if (cNewNum) { cVal = n; cNewNum = false; }
+  else cVal = cVal === '0' ? n : cVal + n;
+  updateCalcDisplay();
+}
+
+function calcDot() {
+  if (cNewNum) { cVal = '0.'; cNewNum = false; }
+  else if (!cVal.includes('.')) cVal += '.';
+  updateCalcDisplay();
+}
+
+function calcOp(op) {
+  if (cOp && !cNewNum) calcEquals(true);
+  cPrev = parseFloat(cVal);
+  cOp = op;
+  cNewNum = true;
+  const sym = {'+':'+','-':'−','*':'×','/':'÷'}[op];
+  cExpr = cPrev + ' ' + sym;
+  updateCalcDisplay();
+}
+
+function calcEquals(chain = false) {
+  if (cOp === null) return;
+  const cur = parseFloat(cVal);
+  let res;
+  switch (cOp) {
+    case '+': res = cPrev + cur; break;
+    case '-': res = cPrev - cur; break;
+    case '*': res = cPrev * cur; break;
+    case '/': res = cur === 0 ? 'Error' : cPrev / cur; break;
+  }
+  if (!chain) {
+    const sym = {'+':'+','-':'−','*':'×','/':'÷'}[cOp];
+    cExpr = cPrev + ' ' + sym + ' ' + cur + ' =';
+    cOp = null;
+  }
+  cVal = res === 'Error' ? 'Error' : parseFloat(res.toFixed(10)).toString();
+  cNewNum = true;
+  updateCalcDisplay();
+}
+
+function calcAC() {
+  cVal = '0'; cOp = null; cPrev = null; cNewNum = true; cExpr = '';
+  updateCalcDisplay();
+}
+function calcSign() {
+  if (cVal !== '0' && cVal !== 'Error')
+    cVal = cVal.startsWith('-') ? cVal.slice(1) : '-' + cVal;
+  updateCalcDisplay();
+}
+function calcPercent() {
+  if (cVal !== 'Error') cVal = String(parseFloat(cVal) / 100);
+  updateCalcDisplay();
+}
+
+/* ─── STOPWATCH ─── */
+let swInterval = null, swElapsed = 0, swStart_ = 0, swRunning = false;
+let laps = [], lapStart = 0;
+
+function fmtTime(ms) {
+  const h = Math.floor(ms / 3600000);
+  const m = Math.floor((ms % 3600000) / 60000);
+  const s = Math.floor((ms % 60000) / 1000);
+  const ms_ = ms % 1000;
+  return {
+    hms: `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`,
+    ms: '.' + String(ms_).padStart(3,'0')
+  };
+}
+
+function updateSW() {
+  const now = swElapsed + (Date.now() - swStart_);
+  const { hms, ms } = fmtTime(now);
+  document.getElementById('sw-time').textContent = hms;
+  document.getElementById('sw-ms').textContent = ms;
+}
+
+function swStart() {
+  swStart_ = Date.now();
+  if (laps.length === 0) lapStart = 0;
+  swRunning = true;
+  swInterval = setInterval(updateSW, 31);
+  setStatus('running', 'Running');
+  document.getElementById('btn-start').disabled = true;
+  document.getElementById('btn-stop').disabled = false;
+  document.getElementById('btn-lap').disabled = false;
+  document.getElementById('btn-reset').disabled = true;
+}
+
+function swStop() {
+  swElapsed += Date.now() - swStart_;
+  clearInterval(swInterval);
+  swRunning = false;
+  setStatus('stopped', 'Stopped');
+  document.getElementById('btn-start').disabled = false;
+  document.getElementById('btn-start').textContent = 'Resume';
+  document.getElementById('btn-stop').disabled = true;
+  document.getElementById('btn-lap').disabled = true;
+  document.getElementById('btn-reset').disabled = false;
+}
+
+function swReset() {
+  clearInterval(swInterval);
+  swElapsed = 0; swRunning = false; laps = []; lapStart = 0;
+  document.getElementById('sw-time').textContent = '00:00:00';
+  document.getElementById('sw-ms').textContent = '.000';
+  setStatus('', 'Ready');
+  document.getElementById('btn-start').disabled = false;
+  document.getElementById('btn-start').textContent = 'Start';
+  document.getElementById('btn-stop').disabled = true;
+  document.getElementById('btn-lap').disabled = true;
+  document.getElementById('btn-reset').disabled = true;
+  renderLaps();
+}
+
+function swLap() {
+  const now = swElapsed + (Date.now() - swStart_);
+  const split = now - lapStart;
+  laps.unshift({ num: laps.length + 1, split });
+  lapStart = now;
+  renderLaps();
+}
+
+function renderLaps() {
+  const list = document.getElementById('lap-list');
+  const header = document.getElementById('lap-header');
+  if (laps.length === 0) {
+    list.innerHTML = '<div class="empty-laps">No laps recorded.</div>';
+    header.style.display = 'none';
+    return;
+  }
+  header.style.display = 'flex';
+  const splits = laps.map(l => l.split);
+  const best = Math.min(...splits), worst = Math.max(...splits);
+  const sorted = [...laps].sort((a,b) => b.num - a.num);
+  list.innerHTML = sorted.map(l => {
+    const { hms, ms } = fmtTime(l.split);
+    const cls = l.split === best && laps.length > 1 ? 'best'
+               : l.split === worst && laps.length > 1 ? 'worst' : '';
+    return `<div class="lap-item ${cls}">
+      <span class="lap-num">Lap ${l.num}</span>
+      <span class="lap-time">${hms}${ms}</span>
+    </div>`;
+  }).join('');
+}
+
+function setStatus(cls, txt) {
+  const el = document.getElementById('sw-status');
+  el.className = 'sw-status ' + cls;
+  el.textContent = txt;
+}
+</script>
+</body>
+</html>
